@@ -1,0 +1,15 @@
+# WeChat DevTools local preferences
+project.private.config.json
+
+# Dependencies and generated files
+node_modules/
+miniprogram_npm/
+dist/
+coverage/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
