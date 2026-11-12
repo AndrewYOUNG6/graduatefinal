@@ -1,0 +1,14 @@
+<scroll-view class="guide-page" scroll-y>
+  <view class="guide-hero"><text class="guide-icon">私</text><text>你的风格，只用于你的创作</text></view>
+  <view class="page-shell guide-shell">
+    <text class="eyebrow">CUSTOM STYLE GUIDE</text>
+    <view class="page-title">自定义风格图说明</view>
+    <view class="rules surface">
+      <view><text>01</text><view><text>选择合适图片</text><text>建议选择纹理、配色和笔触清晰的艺术图片，JPG 或 PNG，不超过 10 MB。</text></view></view>
+      <view><text>02</text><view><text>默认保持私有</text><text>参考图仅用于本人的生成任务，不会在灵感社区展示，也不会提供“使用同款”。</text></view></view>
+      <view><text>03</text><view><text>可以主动删除</text><text>删除任务或清空本地数据时，对应的私人参考记录会一并停止使用。</text></view></view>
+      <view><text>04</text><view><text>尊重内容版权</text><text>请只上传有权使用的图片，不要上传违法、侵权或包含敏感个人信息的内容。</text></view></view>
+    </view>
+    <button class="primary-button start-button" bindtap="startCustom">开始自定义创作</button>
+  </view>
+</scroll-view>

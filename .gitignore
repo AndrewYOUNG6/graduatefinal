@@ -1,3 +1,10 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
 # WeChat DevTools local preferences
 project.private.config.json
 
@@ -6,6 +13,34 @@ node_modules/
 miniprogram_npm/
 dist/
 coverage/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Runtime data and large model artifacts
+data/
+uploads/
+outputs/
+models/
+checkpoints/
+*.db
+*.sqlite
+*.sqlite3
+*.ckpt
+*.pt
+*.pth
+*.safetensors
+
+# Research caches
+research/styleid/upstream/
+research/styleid/datasets/
+research/styleid/experiments/
 
 # OS and editor files
 .DS_Store
