@@ -1,0 +1,24 @@
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: ${TIDB_JDBC_URL:jdbc:mysql://${TIDB_HOST}:${TIDB_PORT:4000}/${TIDB_DATABASE:stylelab}?createDatabaseIfNotExist=true&sslMode=VERIFY_IDENTITY&tlsVersions=TLSv1.2&useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&rewriteBatchedStatements=true}
+    username: ${TIDB_USERNAME}
+    password: ${TIDB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${TIDB_POOL_MAX:5}
+      minimum-idle: 1
+      connection-timeout: 10000
+      validation-timeout: 5000
+      idle-timeout: 120000
+      max-lifetime: 300000
+      connection-test-query: SELECT 1
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/schema-tidb.sql
+      data-locations: classpath:db/data-tidb.sql
+      encoding: UTF-8
+      continue-on-error: false
+  h2:
+    console:
+      enabled: false

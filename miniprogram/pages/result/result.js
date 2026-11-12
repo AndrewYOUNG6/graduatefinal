@@ -78,6 +78,7 @@ Page({
   },
 
   publish() {
+    if (!mockService.getUser()) return wx.navigateTo({ url: '/pages/login/login?from=result' })
     if (this.data.task.publicationStatus !== 'private') return wx.showToast({ title: '作品已提交审核', icon: 'none' })
     wx.showModal({
       title: '发布到灵感社区',

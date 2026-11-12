@@ -1,0 +1,54 @@
+# 使用方法：
+# 1. 复制本文件并重命名为 application-tidb-local.yml
+# 2. 只修改下面标有“填写”的内容
+# 3. application-tidb-local.yml 已被 .gitignore 排除，不要提交真实密码
+
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+    # 填写 TiDB Cloud Connect 页面提供的 Host。
+    # 数据库固定使用 stylelab，不要填写 sys。
+    url: "jdbc:mysql://填写_TIDB_HOST:4000/stylelab?createDatabaseIfNotExist=true&sslMode=VERIFY_IDENTITY&tlsVersions=TLSv1.2&useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&rewriteBatchedStatements=true"
+
+    # 填写完整用户名，必须保留实例前缀和 .root。
+    username: "填写_TIDB_USERNAME"
+
+    # 填写重新生成的新密码，不要使用已经发到聊天里的旧密码。
+    password: "填写_TIDB_NEW_PASSWORD"
+
+    hikari:
+      pool-name: StyleLabTiDBPool
+      maximum-pool-size: 5
+      minimum-idle: 1
+      connection-timeout: 10000
+      validation-timeout: 5000
+      idle-timeout: 120000
+      max-lifetime: 300000
+      connection-test-query: SELECT 1
+
+  # Spring Boot 首次连接时自动执行建库建表脚本；全部语句均可重复安全执行。
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/schema-tidb.sql
+      data-locations: classpath:db/data-tidb.sql
+      encoding: UTF-8
+      continue-on-error: false
+
+  h2:
+    console:
+      enabled: false
+
+server:
+  port: 8080
+
+stylelab:
+  admin:
+    # 本机调试可以暂时使用下面的账号；正式部署必须换成强密码。
+    username: admin
+    password: stylelab123
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true

@@ -1,0 +1,22 @@
+server:
+  port: 8080
+spring:
+  datasource:
+    url: ${STYLELAB_DB_URL:jdbc:h2:file:./data/stylelab;MODE=MySQL;DATABASE_TO_LOWER=TRUE;AUTO_SERVER=TRUE}
+    username: ${STYLELAB_DB_USER:sa}
+    password: ${STYLELAB_DB_PASSWORD:}
+    driver-class-name: ${STYLELAB_DB_DRIVER:org.h2.Driver}
+  sql:
+    init:
+      mode: always
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+stylelab:
+  admin:
+    username: ${STYLELAB_ADMIN_USER:admin}
+    password: ${STYLELAB_ADMIN_PASSWORD:stylelab123}
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true

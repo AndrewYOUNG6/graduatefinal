@@ -1,1 +1,21 @@
-<scroll-view class="work-page" scroll-y><view class="work-image tone-{{work.tone}}"><image wx:if="{{work.resultImage}}" src="{{work.resultImage}}" mode="aspectFill"></image><text wx:else>{{work.icon}}</text></view><view class="work-content"><text class="eyebrow">COMMUNITY WORK</text><view class="work-title">{{work.title}}</view><view class="author-row"><view class="author-avatar">{{work.author ? work.author[0] : 'S'}}</view><view><text>@{{work.author}}</text><text>{{work.template}} · {{work.strengthLabel}}</text></view></view><view class="work-actions"><button class="like-button {{work.liked ? 'liked' : ''}}" bindtap="toggleLike"><image src="{{work.liked ? '/assets/icons/ui-heart-filled.png' : '/assets/icons/ui-heart.png'}}"></image><text>{{work.liked ? '已点赞' : '点赞'}} {{work.likes}}</text></button><button wx:if="{{work.mode !== 'custom'}}" class="primary-button same-button" bindtap="useTemplate">使用同款</button><button wx:else class="secondary-button same-button" disabled>私人风格不可复用</button></view><view class="privacy-note surface"><text>隐私说明</text><text>{{work.mode === 'custom' ? '该作品来自自定义风格，原始风格参考图不会公开。' : '该作品使用官方模板，可以复用模板和强度设置。'}}</text></view></view></scroll-view>
+<scroll-view class="work-page" scroll-y>
+  <view class="work-image tone-{{work.tone}}" bindtap="previewImage"><image wx:if="{{work.resultImage}}" src="{{work.resultImage}}" mode="aspectFill"></image><text wx:else>{{work.icon}}</text><view wx:if="{{work.resultImage}}" class="preview-tip">点击查看大图</view></view>
+  <view class="work-content">
+    <text class="eyebrow">{{isPublished ? 'COMMUNITY WORK' : 'MY SUBMISSION'}}</text>
+    <view class="title-row"><view class="work-title">{{work.title}}</view><view wx:if="{{!isPublished}}" class="status status-{{work.reviewStatus}}">{{work.statusLabel}}</view></view>
+    <view class="author-row"><view class="author-avatar">{{work.author ? work.author[0] : 'S'}}</view><view><text>@{{work.author}}</text><text>{{work.template}} · {{work.strengthLabel}}</text></view></view>
+    <view class="meta-row"><text>{{work.displayDate}}</text><text>{{work.views || 0}} 次浏览</text><text>{{work.likes || 0}} 次点赞</text></view>
+    <view wx:if="{{work.description}}" class="description">{{work.description}}</view>
+    <view wx:if="{{isPublished}}" class="work-actions"><button class="like-button {{work.liked ? 'liked' : ''}}" bindtap="toggleLike"><image src="{{work.liked ? '/assets/icons/ui-heart-filled.png' : '/assets/icons/ui-heart.png'}}"></image><text>{{work.liked ? '已点赞' : '点赞'}} {{work.likes}}</text></button><button wx:if="{{work.mode !== 'custom'}}" class="primary-button same-button" bindtap="useTemplate">使用同款</button><button wx:else class="secondary-button same-button" disabled>私人风格不可复用</button></view>
+    <view wx:else class="review-note surface"><text>审核状态：{{work.statusLabel}}</text><text>{{work.reviewReason || '作品尚未公开，仅你自己可以查看。具体审核操作将在管理员端完成。'}}</text></view>
+    <view wx:if="{{isPublished}}" class="comment-section">
+      <view class="comment-head"><text>评论</text><text>{{comments.length}} 条</text></view>
+      <view class="comment-composer surface"><input value="{{commentText}}" maxlength="200" placeholder="说说你对这幅作品的感受" bindinput="onCommentInput"></input><button loading="{{submittingComment}}" bindtap="submitComment">发送</button></view>
+      <view wx:if="{{comments.length}}" class="comment-list">
+        <view class="comment-item" wx:for="{{comments}}" wx:key="id"><view class="comment-avatar">{{item.avatarText}}</view><view class="comment-main"><view class="comment-author"><text>{{item.author}}</text><text>{{item.displayDate}}</text></view><text class="comment-content">{{item.content}}</text><text wx:if="{{item.canDelete}}" class="comment-delete" data-id="{{item.id}}" bindtap="deleteComment">删除</text></view></view>
+      </view>
+      <view wx:else class="comment-empty">还没有评论，来发表第一条吧</view>
+    </view>
+    <view class="privacy-note surface"><text>隐私说明</text><text>{{work.mode === 'custom' ? '该作品来自自定义风格，原始风格参考图不会公开。' : '该作品使用官方模板，可以复用模板和强度设置。'}}</text></view>
+  </view>
+</scroll-view>

@@ -4,7 +4,7 @@
 
 - 本机开发环境配置
 - Nginx HTTPS 配置
-- FastAPI 服务启动配置
+- Spring Boot 服务启动配置
 - 临时 CPU 云服务器部署文件
 - 环境变量示例
 

@@ -1,5 +1,6 @@
 {
   "compileType": "miniprogram",
+  "miniprogramRoot": "miniprogram/",
   "libVersion": "trial",
   "packOptions": {
     "ignore": [],
@@ -25,5 +26,6 @@
     "tabSize": 2
   },
   "appid": "wx3d982c77d17eaaf3",
+  "projectname": "StyleLab",
   "simulatorPluginLibVersion": {}
 }

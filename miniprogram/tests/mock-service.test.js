@@ -58,6 +58,21 @@ assert.ok(service.getWorks().some(item => item.id === work.id))
 
 const liked = service.toggleLike(work.id)
 assert.strictEqual(liked.liked, true)
+assert.ok(service.queryWorks({ keyword: '测试作品' }).items.some(item => item.id === work.id))
+assert.strictEqual(service.incrementWorkView(work.id).views, 1)
+assert.strictEqual(service.withdrawWork(work.id).reviewStatus, 'withdrawn')
+assert.ok(!service.getWorks().some(item => item.id === work.id))
+assert.strictEqual(service.resubmitWork(work.id).reviewStatus, 'pending')
+assert.strictEqual(service.reviewWork(work.id, 'rejected', '图片内容不清晰').reviewReason, '图片内容不清晰')
+assert.strictEqual(service.resubmitWork(work.id).reviewStatus, 'pending')
+assert.strictEqual(service.reviewWork(work.id, 'approved').publicationStatus, 'published')
+assert.strictEqual(service.getComments('seed-1').length, 2)
+const comment = service.addComment(work.id, '这幅作品的色彩很舒服')
+assert.strictEqual(comment.authorId, reloggedUser.id)
+assert.strictEqual(service.getComments(work.id).length, 1)
+assert.strictEqual(service.deleteComment('comment-seed-1'), false)
+assert.strictEqual(service.deleteComment(comment.id), true)
+assert.strictEqual(service.getComments(work.id).length, 0)
 
 const failed = service.createTask({
   mode: 'custom',

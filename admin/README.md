@@ -1,14 +1,12 @@
-# 管理后台
+# Vue 管理后台
 
-管理后台采用 Jinja2 + Bootstrap，实现后由 FastAPI 通过 `/admin` 提供，不部署独立服务器。
+管理员端采用 Vue 3、Vite、Element Plus 和 Axios，与 Spring Boot REST API 前后端分离。
 
-计划页面：
+```bash
+npm install
+npm run dev
+```
 
-- 管理员登录
-- 数据概览
-- 模板和三级参数版本
-- 任务状态、耗时和失败原因
-- 作品审核、拒绝、下架和恢复
-- 审计日志
+访问 `http://localhost:5173`，开发环境通过 Vite 将 `/api` 代理到 `http://localhost:8080`。默认演示账号为 `admin / stylelab123`。
 
-本目录后续保存 `templates/` 和 `static/`，业务逻辑与权限校验仍放在 `server/`。
+当前页面包括管理员登录、数据概览、作品审核、任务监控、评论管理和审计日志。

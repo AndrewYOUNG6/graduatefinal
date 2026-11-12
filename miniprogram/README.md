@@ -18,7 +18,7 @@
 ## 运行方式
 
 1. 打开微信开发者工具。
-2. 导入小程序目录 `D:\work\graduate\code\prpogran\miniprogram`。
+2. 导入仓库根目录 `D:\work\graduate\code\prpogran`，根目录的 `project.config.json` 已配置 `miniprogramRoot`。
 3. 编译后从首页或创作页进入主流程。
 4. 选择一张本地图片，选择风格和强度并提交。
 5. 模拟任务完成后进入结果页；打开“模拟失败任务”可测试错误和重试流程。
