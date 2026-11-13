@@ -8,6 +8,7 @@
   },
   "setting": {
     "coverView": true,
+    "urlCheck": false,
     "es6": true,
     "postcss": true,
     "minified": true,

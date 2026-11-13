@@ -8,7 +8,8 @@ Page({
     visibleTemplates: []
   },
 
-  onLoad() {
+  async onLoad() {
+    if (!app.globalData.templates.length) await app.loadTemplates()
     const templates = app.globalData.templates.filter(item => item.enabled && item.complete)
     const categories = ['全部', ...new Set(templates.map(item => item.category))]
     this.setData({ templates, visibleTemplates: templates, categories })

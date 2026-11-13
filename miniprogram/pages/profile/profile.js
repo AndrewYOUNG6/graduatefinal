@@ -1,13 +1,6 @@
-const mockService = require('../../utils/mock-service')
-
+const api = require('../../utils/api-service')
 Page({
   data: { taskCount: 0, successCount: 0, workCount: 0, user: null },
-  onShow() { const user = mockService.getUser(); const tasks = user ? mockService.getTasks() : []; const works = user ? mockService.getWorks(true).filter(item => item.source === 'user') : []; this.setData({ taskCount: tasks.length, successCount: tasks.filter(item => item.status === 'success').length, workCount: works.length, user }) },
-  login() { wx.navigateTo({ url: '/pages/login/login?from=profile' }) },
-  logout() { wx.showModal({ title: '退出登录', content: '本地创作记录不会被删除，下次登录仍会识别同一用户。', success: res => { if (res.confirm) { mockService.logout(); this.setData({ user: null, taskCount: 0, successCount: 0, workCount: 0 }) } } }) },
-  openHistory() { wx.navigateTo({ url: mockService.getUser() ? '/pages/history/history' : '/pages/login/login?from=profile' }) },
-  openFavorites() { wx.navigateTo({ url: mockService.getUser() ? '/pages/history/history?filter=favorite' : '/pages/login/login?from=profile' }) },
-  openMyWorks() { wx.navigateTo({ url: mockService.getUser() ? '/pages/myworks/myworks' : '/pages/login/login?from=profile' }) },
-  openPrivacy() { wx.navigateTo({ url: '/pages/privacy/privacy' }) },
-  showAbout() { wx.showModal({ title: '关于 StyleLab', content: '基于扩散模型的图像风格迁移微信小程序雏形。当前生成流程使用本地模拟数据。', showCancel: false }) }
+  async onShow() { const user = api.getUser(); if (!user) return this.setData({ user: null, taskCount: 0, successCount: 0, workCount: 0 }); try { const [tasks, works] = await Promise.all([api.getTasks(), api.getUserWorks()]); this.setData({ taskCount: tasks.length, successCount: tasks.filter(item => item.status === 'success').length, workCount: works.length, user }) } catch (error) { wx.showToast({ title: error.message, icon: 'none' }) } },
+  login() { wx.navigateTo({ url: '/pages/login/login?from=profile' }) }, logout() { wx.showModal({ title: '退出登录', content: '退出后需要重新微信登录。', success: res => { if (res.confirm) { api.logout(); this.setData({ user: null, taskCount: 0, successCount: 0, workCount: 0 }) } } }) }, openHistory() { wx.navigateTo({ url: api.getUser() ? '/pages/history/history' : '/pages/login/login?from=profile' }) }, openFavorites() { wx.navigateTo({ url: api.getUser() ? '/pages/history/history?filter=favorite' : '/pages/login/login?from=profile' }) }, openMyWorks() { wx.navigateTo({ url: api.getUser() ? '/pages/myworks/myworks' : '/pages/login/login?from=profile' }) }, openPrivacy() { wx.navigateTo({ url: '/pages/privacy/privacy' }) }, showAbout() { wx.showModal({ title: '关于 StyleLab', content: '基于 StyleID 的图像风格迁移微信小程序，业务数据由 Spring Boot 与 TiDB/H2 持久化。', showCancel: false }) }
 })

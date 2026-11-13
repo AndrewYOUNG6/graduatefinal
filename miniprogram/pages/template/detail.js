@@ -2,7 +2,8 @@ const app = getApp()
 
 Page({
   data: { template: {}, strength: 'medium' },
-  onLoad(options) {
+  async onLoad(options) {
+    if (!app.globalData.templates.length) await app.loadTemplates()
     const template = app.globalData.templates.find(item => item.id === options.id)
     if (template) this.setData({ template })
   },

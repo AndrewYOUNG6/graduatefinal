@@ -12,7 +12,8 @@ const router = createRouter({ history: createWebHistory(), routes: [
     { path: '', redirect: '/dashboard' }, { path: 'dashboard', component: DashboardView },
     { path: 'works', component: WorksView }, { path: 'tasks', component: TasksView },
     { path: 'comments', component: CommentsView }, { path: 'audit-logs', component: AuditLogsView }
-  ] }
+  ] },
+  { path: '/:pathMatch(.*)*', redirect: '/dashboard' }
 ] })
 router.beforeEach(to => { if (to.path !== '/login' && !localStorage.getItem('stylelab_admin_token')) return '/login'; if (to.path === '/login' && localStorage.getItem('stylelab_admin_token')) return '/dashboard' })
 export default router

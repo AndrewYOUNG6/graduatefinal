@@ -12,7 +12,22 @@ mvn spring-boot:run
 
 开发管理员账号由环境变量 `STYLELAB_ADMIN_USER`、`STYLELAB_ADMIN_PASSWORD` 设置；未设置时使用 `admin / stylelab123`，仅限本机演示。
 
-当前接口包括管理员登录、统计概览、作品审核、任务查询、评论管理和审计日志。后续把小程序本地模拟服务替换为真实 REST 接口。
+当前除管理端接口外，已经提供第一批小程序真实接口：开发微信登录、当前用户、模板列表与详情、私有图片上传和读取。小程序页面暂时仍走 `mock-service`，下一阶段按接口逐页切换。
+
+## 第一批小程序接口
+
+| 方法 | 路径 | 鉴权 | 用途 |
+|---|---|---|---|
+| POST | `/api/v1/auth/wechat-login` | 无 | 使用微信 code 登录；开发环境使用可重复的模拟身份适配器 |
+| GET | `/api/v1/users/me` | Bearer Token | 获取当前用户 |
+| GET | `/api/v1/templates` | 无 | 查询启用且配置完整的模板 |
+| GET | `/api/v1/templates/{id}` | 无 | 查询模板详情和三级参数配置 |
+| POST | `/api/v1/files/images` | Bearer Token | 上传内容图或私人风格图 |
+| GET | `/api/v1/files/{id}` | Bearer Token | 仅所有者读取私人图片 |
+
+上传接口使用 `multipart/form-data`，字段为 `resourceType=content|style` 和 `file`。服务端会再次检查真实 JPG/PNG 文件头、文件可读取性、10 MB 上限和 256～8192 像素尺寸范围。图片保存在 `${STYLELAB_STORAGE_ROOT}`，数据库只保存相对路径、尺寸、哈希和所有者。
+
+默认 `STYLELAB_AUTH_PROVIDER=development` 只用于本机联调，它将测试 code 映射为稳定开发身份。接入微信 AppID 和 AppSecret 后，需要替换为真实 `code2Session` 适配器，不能将开发模式用于正式环境。
 
 ## 切换 TiDB Cloud
 
@@ -26,7 +41,7 @@ mvn -s maven-settings.xml spring-boot:run -Dspring-boot.run.profiles=tidb
 
 `application-tidb.yml` 强制使用 TLS 和主机身份校验。小程序、Vue 管理端和 AutoDL Worker 均不保存数据库密码，也不直接连接 TiDB Cloud。
 
-首次启动时，JDBC 的 `createDatabaseIfNotExist=true` 会创建 `stylelab` 数据库，Spring Boot 随后自动执行 `db/schema-tidb.sql` 创建业务表。脚本只包含 `CREATE ... IF NOT EXISTS`，不会清空已有数据。若建库或建表失败，应用会停止启动并输出明确错误，避免带着残缺表结构继续运行。
+首次启动时，JDBC 的 `createDatabaseIfNotExist=true` 会创建 `stylelab` 数据库，Spring Boot 随后自动执行 `db/schema-tidb.sql` 创建业务表。脚本包含幂等建表和从 v0.3 原型结构升级所需的 `ADD COLUMN IF NOT EXISTS`，不会清空已有数据。若初始化失败，应用会停止启动并输出明确错误。
 
 TiDB Profile 不执行 H2 的 `data.sql` 演示数据，只加载空的 `db/data-tidb.sql`；正式业务数据由小程序和管理后台接口产生。
 

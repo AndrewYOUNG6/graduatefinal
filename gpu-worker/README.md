@@ -1,13 +1,24 @@
-# AutoDL GPU Worker
+# StyleLab AutoDL Worker
 
-本目录用于在 AutoDL 上运行按需推理 Worker。
+Worker 只调用 Spring Boot，不连接 TiDB。后端提供任务领取、心跳、输入图片下载、结果上传、完成和失败接口。
 
-职责：
+## 本机演示
 
-1. 使用独立 Worker Token 向 FastAPI 领取任务。
-2. 下载内容图、风格图和参数快照。
-3. 调用 `research/styleid` 封装的推理适配器。
-4. 上传结果并回传成功或失败状态。
-5. 定期发送心跳，支持任务租约超时恢复。
+默认 H2 配置启用 `LocalMockWorker`，任务约 2 秒后完成，并把内容图作为演示结果。该模式用于验证完整业务链路，不代表真实 StyleID 推理。
 
-Worker 不连接 TiDB Cloud，不保存唯一数据，也不向小程序暴露 AutoDL 地址。
+## AutoDL 真实推理
+
+TiDB Profile 默认关闭本机模拟 Worker。在 AutoDL 设置 `STYLELAB_SERVER_URL`、`STYLELAB_WORKER_TOKEN`、`STYLELAB_WORKER_ID` 和 `STYLEID_COMMAND`，然后执行：
+
+```bash
+pip install -r requirements.txt
+python worker.py
+```
+
+`STYLEID_COMMAND` 示例：
+
+```text
+python /root/StyleID/infer.py --content {content} --style {style} --output {output}
+```
+
+必须替换为最终复现代码的真实单图推理命令。未配置时 Worker 会明确回传 `STYLEID_FAILED`，不会假装生成成功。

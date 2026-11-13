@@ -1,5 +1,5 @@
 const app = getApp()
-const mockService = require('../../utils/mock-service')
+const api = require('../../utils/api-service')
 
 const STRENGTH_PARAMETERS = {
   weak: { queryPreserve: 0.8, attentionTemperature: 1.2 },
@@ -16,10 +16,11 @@ Page({
       { id: 'strong', label: '浓郁', desc: '风格表现更明显' }
     ],
     contentImage: '', styleImage: '', contentImageInfo: null, styleImageInfo: null,
-    simulateFailure: false, submitting: false
+    submitting: false
   },
 
-  onShow() {
+  async onShow() {
+    if (!app.globalData.templates.length) await app.loadTemplates()
     const templates = app.globalData.templates.filter(item => item.enabled && item.complete)
     const recreate = wx.getStorageSync('stylelab_recreate_config')
     const requestedMode = wx.getStorageSync('stylelab_create_mode')
@@ -89,11 +90,9 @@ Page({
     })
   },
 
-  toggleFailure(e) { this.setData({ simulateFailure: e.detail.value }) },
-
   submitTask() {
     if (this.data.submitting) return
-    if (!mockService.getUser()) return wx.navigateTo({ url: '/pages/login/login?from=create' })
+    if (!api.getUser()) return wx.navigateTo({ url: '/pages/login/login?from=create' })
     if (!this.data.contentImage) return wx.showToast({ title: '请先选择内容图片', icon: 'none' })
     if (this.data.mode === 'custom' && !this.data.styleImage) return wx.showToast({ title: '请上传风格参考图', icon: 'none' })
     const template = this.data.selectedTemplateData
@@ -108,30 +107,25 @@ Page({
     })
   },
 
-  createConfirmedTask(template, strength) {
+  async createConfirmedTask(template, strength) {
     this.setData({ submitting: true })
-    const isTemplate = this.data.mode === 'template'
-    const task = mockService.createTask({
-      mode: this.data.mode,
-      modeLabel: isTemplate ? '官方模板' : '自定义风格',
-      templateId: isTemplate ? template.id : 'custom',
-      templateName: isTemplate ? template.name : '自定义风格',
-      tone: isTemplate ? template.tone : 'rose',
-      icon: isTemplate ? template.icon : '私',
-      strength: this.data.strength,
-      strengthLabel: strength.label,
-      contentImage: this.data.contentImage,
-      styleImage: isTemplate ? '' : this.data.styleImage,
-      contentImageInfo: this.data.contentImageInfo,
-      styleImageInfo: isTemplate ? null : this.data.styleImageInfo,
-      simulateFailure: this.data.simulateFailure,
-      paramSnapshot: {
+    try {
+      const isTemplate = this.data.mode === 'template'
+      const content = await api.uploadImage(this.data.contentImage, 'content')
+      const style = isTemplate ? null : await api.uploadImage(this.data.styleImage, 'style')
+      const task = await api.createTask({
+        clientRequestId: `wx-${Date.now()}-${Math.floor(Math.random() * 100000)}`,
+        mode: this.data.mode, templateId: isTemplate ? template.id : 'custom', templateName: isTemplate ? template.name : '自定义风格', strength: this.data.strength,
+        contentImageId: content.id, styleImageId: style ? style.id : '',
+        paramSnapshot: JSON.stringify({
         templateVersion: isTemplate ? template.version : 'default-1.0',
         strength: this.data.strength,
         modelVersion: 'StyleID-prototype-0.1',
         parameters: { ...STRENGTH_PARAMETERS[this.data.strength] }
-      }
-    })
-    wx.navigateTo({ url: `/pages/task/task?id=${task.id}`, complete: () => this.setData({ submitting: false }) })
+        })
+      })
+      wx.navigateTo({ url: `/pages/task/task?id=${task.id}` })
+    } catch (error) { wx.showToast({ title: error.message || '创建任务失败', icon: 'none' }) }
+    finally { this.setData({ submitting: false }) }
   }
 })

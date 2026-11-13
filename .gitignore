@@ -16,6 +16,7 @@ target/
 miniprogram_npm/
 dist/
 coverage/
+.runtime/
 
 # Python
 __pycache__/

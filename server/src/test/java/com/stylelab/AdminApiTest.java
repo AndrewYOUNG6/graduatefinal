@@ -27,6 +27,15 @@ class AdminApiTest {
         String token = json.path("data").path("token").asText();
         mockMvc.perform(get("/api/admin/dashboard").header("X-Admin-Token", token))
             .andExpect(status().isOk()).andExpect(jsonPath("$.data.workCount").value(2));
+        mockMvc.perform(get("/api/admin/works").header("X-Admin-Token", token))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data[0].title").isNotEmpty())
+            .andExpect(jsonPath("$.data[0].reviewStatus").isNotEmpty());
+        mockMvc.perform(get("/api/admin/works/demo-work-1").header("X-Admin-Token", token))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.title").value("雨后的旧街"))
+            .andExpect(jsonPath("$.data.description").exists());
+        mockMvc.perform(get("/api/admin/tasks").header("X-Admin-Token", token))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data[0].ownerName").isNotEmpty())
+            .andExpect(jsonPath("$.data[0].progress").isNumber());
     }
 
     @Test void protectedEndpointRejectsAnonymousUser() throws Exception {

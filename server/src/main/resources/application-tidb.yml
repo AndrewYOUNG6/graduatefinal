@@ -22,3 +22,7 @@ spring:
   h2:
     console:
       enabled: false
+stylelab:
+  worker:
+    token: ${STYLELAB_WORKER_TOKEN:stylelab-worker-dev}
+    mock-enabled: ${STYLELAB_MOCK_WORKER:false}

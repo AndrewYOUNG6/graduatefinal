@@ -1,115 +1,14 @@
-const mockService = require('../../utils/mock-service')
-
+const api = require('../../utils/api-service')
 Page({
-  data: { id: '', task: {}, compare: 50, saved: false, loading: true, durationText: '模拟任务' },
-
+  data: { id: '', task: {}, compare: 50, saved: false, loading: true, durationText: '' },
   onLoad(options) { this.setData({ id: options.id || '' }) },
-
-  onShow() {
-    const task = mockService.getTask(this.data.id)
-    if (!task) {
-      this.setData({ loading: false })
-      return wx.showModal({ title: '记录不存在', content: '这条任务可能已经被删除。', showCancel: false, success: () => wx.navigateBack() })
-    }
-    if (task.status !== 'success') return wx.redirectTo({ url: `/pages/task/task?id=${task.id}` })
-    const durationText = task.durationMs ? `${(task.durationMs / 1000).toFixed(1)} 秒` : '模拟任务'
-    this.setData({ task, loading: false, durationText })
-  },
-
+  async onShow() { try { const task = await api.getTask(this.data.id); if (task.status !== 'success') return wx.redirectTo({ url: `/pages/task/task?id=${task.id}` }); const seconds = task.finishedAt && task.startedAt ? ((task.finishedAt - task.startedAt) / 1000).toFixed(1) : '-'; this.setData({ task, loading: false, durationText: `${seconds} 秒` }) } catch (error) { this.setData({ loading: false }); wx.showModal({ title: '记录不存在', content: error.message, showCancel: false, success: () => wx.navigateBack() }) } },
   onCompare(e) { this.setData({ compare: e.detail.value }) },
-
-  saveImage() {
-    const filePath = this.data.task.resultImage || this.data.task.contentImage
-    if (!filePath) return wx.showToast({ title: '结果图片尚未准备好', icon: 'none' })
-    wx.getSetting({
-      success: res => {
-        if (res.authSetting['scope.writePhotosAlbum'] === false) return this.showAlbumPermissionGuide()
-        this.saveToAlbum(filePath)
-      },
-      fail: () => this.saveToAlbum(filePath)
-    })
-  },
-
-  saveToAlbum(filePath) {
-    wx.saveImageToPhotosAlbum({
-      filePath,
-      success: () => {
-        this.setData({ saved: true })
-        wx.showToast({ title: '已保存到相册', icon: 'success' })
-      },
-      fail: err => {
-        const message = String(err.errMsg || '')
-        if (message.includes('auth') || message.includes('deny')) this.showAlbumPermissionGuide()
-        else wx.showToast({ title: '保存失败，请稍后重试', icon: 'none' })
-      }
-    })
-  },
-
-  showAlbumPermissionGuide() {
-    wx.showModal({
-      title: '需要相册权限',
-      content: '请在设置中允许“保存到相册”，开启后返回即可再次保存。',
-      confirmText: '去设置',
-      success: res => { if (res.confirm) wx.openSetting() }
-    })
-  },
-
-  toggleFavorite() {
-    const task = mockService.toggleFavorite(this.data.id)
-    if (task) {
-      this.setData({ task })
-      wx.showToast({ title: task.favorite ? '已收藏' : '已取消收藏', icon: 'none' })
-    }
-  },
-
-  recreate() {
-    const task = this.data.task
-    wx.setStorageSync('stylelab_selected_template', task.templateId)
-    wx.setStorageSync('stylelab_recreate_config', {
-      mode: task.mode,
-      templateId: task.templateId,
-      strength: task.strength,
-      contentImage: task.contentImage,
-      styleImage: task.styleImage,
-      contentImageInfo: task.contentImageInfo,
-      styleImageInfo: task.styleImageInfo
-    })
-    wx.switchTab({ url: '/pages/create/create' })
-  },
-
-  publish() {
-    if (!mockService.getUser()) return wx.navigateTo({ url: '/pages/login/login?from=result' })
-    if (this.data.task.publicationStatus !== 'private') return wx.showToast({ title: '作品已提交审核', icon: 'none' })
-    wx.showModal({
-      title: '发布到灵感社区',
-      content: `${this.data.task.templateName}作品`,
-      editable: true,
-      placeholderText: '请输入作品标题',
-      confirmText: '提交审核',
-      success: res => {
-        if (!res.confirm) return
-        const title = String(res.content || '').trim().slice(0, 30)
-        if (!title) return wx.showToast({ title: '请输入作品标题', icon: 'none' })
-        const work = mockService.publishTask(this.data.id, title)
-        if (work) {
-          this.setData({ 'task.publicationStatus': 'pending' })
-          wx.showToast({ title: '已提交审核', icon: 'success' })
-        }
-      }
-    })
-  },
-
-  deleteTask() {
-    wx.showModal({
-      title: '删除生成记录',
-      content: '删除后将同时移除对应的本地公开作品，且无法恢复。',
-      confirmColor: '#B34D49',
-      success: res => {
-        if (res.confirm) {
-          mockService.deleteTask(this.data.id)
-          wx.redirectTo({ url: '/pages/history/history' })
-        }
-      }
-    })
-  }
+  saveImage() { const url = this.data.task.resultImage; if (!url) return wx.showToast({ title: '结果图片尚未准备好', icon: 'none' }); wx.downloadFile({ url, success: res => this.saveToAlbum(res.tempFilePath), fail: () => wx.showToast({ title: '结果图下载失败', icon: 'none' }) }) },
+  saveToAlbum(filePath) { wx.saveImageToPhotosAlbum({ filePath, success: () => { this.setData({ saved: true }); wx.showToast({ title: '已保存到相册', icon: 'success' }) }, fail: () => this.showAlbumPermissionGuide() }) },
+  showAlbumPermissionGuide() { wx.showModal({ title: '需要相册权限', content: '请在设置中允许“保存到相册”。', confirmText: '去设置', success: res => { if (res.confirm) wx.openSetting() } }) },
+  async toggleFavorite() { try { const task = await api.toggleFavorite(this.data.id); this.setData({ task }); wx.showToast({ title: task.favorite ? '已收藏' : '已取消收藏', icon: 'none' }) } catch (error) { wx.showToast({ title: error.message, icon: 'none' }) } },
+  recreate() { wx.showToast({ title: '请重新选择图片创建任务', icon: 'none' }); wx.switchTab({ url: '/pages/create/create' }) },
+  publish() { if (!api.getUser()) return wx.navigateTo({ url: '/pages/login/login?from=result' }); if (this.data.task.publicationStatus !== 'private') return wx.showToast({ title: '作品已提交审核', icon: 'none' }); wx.showModal({ title: '发布到灵感社区', editable: true, placeholderText: '请输入作品标题', confirmText: '提交审核', success: async res => { if (!res.confirm) return; const title = String(res.content || '').trim().slice(0, 30); if (!title) return wx.showToast({ title: '请输入作品标题', icon: 'none' }); try { await api.publishTask(this.data.id, title); this.setData({ 'task.publicationStatus': 'pending' }); wx.showToast({ title: '已提交审核', icon: 'success' }) } catch (error) { wx.showToast({ title: error.message, icon: 'none' }) } } }) },
+  deleteTask() { wx.showModal({ title: '删除生成记录', content: '删除后无法恢复。', confirmColor: '#B34D49', success: async res => { if (res.confirm) { try { await api.deleteTask(this.data.id); wx.redirectTo({ url: '/pages/history/history' }) } catch (error) { wx.showToast({ title: error.message, icon: 'none' }) } } } }) }
 })
