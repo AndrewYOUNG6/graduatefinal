@@ -6,6 +6,7 @@
     "pages/profile/profile",
     "pages/task/task",
     "pages/result/result",
+    "pages/image-editor/image-editor",
     "pages/history/history",
     "pages/login/login",
     "pages/template/list",

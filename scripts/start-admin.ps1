@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('h2', 'tidb-local')]
-    [string]$Profile = 'h2',
+    [ValidateSet('tidb-local')]
+    [string]$Profile = 'tidb-local',
     [int]$ServerPort = 8080,
     [int]$AdminPort = 5173
 )
@@ -13,6 +13,7 @@ $adminDir = Join-Path $repoRoot 'admin'
 $runtimeDir = Join-Path $repoRoot '.runtime\admin'
 $serverPidFile = Join-Path $runtimeDir 'server.pid'
 $adminPidFile = Join-Path $runtimeDir 'admin.pid'
+$tidbConfig = Join-Path $serverDir 'src\main\resources\application-tidb-local.yml'
 
 function Get-Executable([string]$name) {
     $command = Get-Command $name -ErrorAction SilentlyContinue
@@ -68,6 +69,7 @@ if ($serverIsStyleLab -and $adminIsStyleLab) {
 if (Test-Port $ServerPort) { throw "Port $ServerPort is already in use. Run scripts\stop-admin.cmd or choose another port." }
 if (Test-Port $AdminPort) { throw "Port $AdminPort is already in use. Run scripts\stop-admin.cmd or choose another port." }
 if (-not (Test-Path (Join-Path $adminDir 'node_modules'))) { throw 'admin/node_modules is missing. Run npm install in the admin directory first.' }
+if (-not (Test-Path -LiteralPath $tidbConfig)) { throw 'application-tidb-local.yml is missing. Configure TiDB Cloud before starting the admin system.' }
 
 $maven = Get-Executable 'mvn.cmd'
 $npm = Get-Executable 'npm.cmd'
@@ -76,27 +78,26 @@ $serverErr = Join-Path $runtimeDir 'server.err.log'
 $adminOut = Join-Path $runtimeDir 'admin.out.log'
 $adminErr = Join-Path $runtimeDir 'admin.err.log'
 
-$serverArgs = @('-o', '-s', 'maven-settings.xml', 'spring-boot:run', "-Dspring-boot.run.arguments=--server.port=$ServerPort")
-if ($Profile -eq 'tidb-local') { $serverArgs += '-Dspring-boot.run.profiles=tidb-local' }
-
+# Start-Process 会再次解析 ArgumentList。不要把多个 Spring Boot 参数放在同一个
+# 含空格的 Maven 属性中，否则后半段会被 Maven 当成自身的命令行选项。
+# tidb-local Profile 已在 application-tidb.yml 中强制 require-tidb=true。
 $serverProcess = $null
 $adminProcess = $null
 try {
     Write-Host "[1/2] Starting Spring Boot ($Profile, port $ServerPort)..." -ForegroundColor Cyan
-    $serverProcess = Start-Process -FilePath $maven -ArgumentList $serverArgs -WorkingDirectory $serverDir -WindowStyle Hidden -RedirectStandardOutput $serverOut -RedirectStandardError $serverErr -PassThru
+    $serverProcess = Start-Process -FilePath $maven -ArgumentList "-o -s maven-settings.xml spring-boot:run -Dspring-boot.run.arguments=--server.port=$ServerPort -Dspring-boot.run.profiles=$Profile" -WorkingDirectory $serverDir -WindowStyle Hidden -RedirectStandardOutput $serverOut -RedirectStandardError $serverErr -PassThru
     Set-Content -Encoding ASCII -Path $serverPidFile -Value $serverProcess.Id
 
-    if (-not (Wait-Url "http://127.0.0.1:$ServerPort/api/v1/templates" 60 $serverProcess)) {
+    if (-not (Wait-Url "http://127.0.0.1:$ServerPort/api/v1/templates" 90 $serverProcess)) {
         Write-Host 'Spring Boot failed to start. Recent logs:' -ForegroundColor Red
         if (Test-Path $serverErr) { Get-Content $serverErr -Tail 30 }
         if (Test-Path $serverOut) { Get-Content $serverOut -Tail 30 }
-        throw 'Spring Boot was not ready within 60 seconds.'
+        throw 'Spring Boot was not ready within 90 seconds.'
     }
 
     Write-Host "[2/2] Starting Vue admin (port $AdminPort)..." -ForegroundColor Cyan
     $env:STYLELAB_API_TARGET = "http://127.0.0.1:$ServerPort"
-    $adminArgs = @('run', 'dev', '--', '--host', '127.0.0.1', '--port', $AdminPort)
-    $adminProcess = Start-Process -FilePath $npm -ArgumentList $adminArgs -WorkingDirectory $adminDir -WindowStyle Hidden -RedirectStandardOutput $adminOut -RedirectStandardError $adminErr -PassThru
+    $adminProcess = Start-Process -FilePath $npm -ArgumentList "run dev -- --host 127.0.0.1 --port $AdminPort" -WorkingDirectory $adminDir -WindowStyle Hidden -RedirectStandardOutput $adminOut -RedirectStandardError $adminErr -PassThru
     Set-Content -Encoding ASCII -Path $adminPidFile -Value $adminProcess.Id
 
     if (-not (Wait-Url "http://127.0.0.1:$AdminPort" 30 $adminProcess)) {

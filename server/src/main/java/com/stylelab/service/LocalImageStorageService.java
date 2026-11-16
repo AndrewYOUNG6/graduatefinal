@@ -20,7 +20,7 @@ import java.util.*;
 @Service
 public class LocalImageStorageService {
     private static final long MAX_SIZE = 10L * 1024 * 1024;
-    private static final Set<String> TYPES = Set.of("content", "style", "result");
+    private static final Set<String> TYPES = Set.of("content", "style", "result", "edited_result", "thumbnail");
     private final Path root;
     private final ImageResourceMapper mapper;
 
@@ -30,7 +30,7 @@ public class LocalImageStorageService {
     }
 
     public Map<String,Object> save(String ownerId, String resourceType, MultipartFile file) throws IOException {
-        if (!TYPES.contains(resourceType)) throw new IllegalArgumentException("图片用途只支持 content 或 style");
+        if (!TYPES.contains(resourceType)) throw new IllegalArgumentException("不支持的图片用途");
         if (file == null || file.isEmpty()) throw new IllegalArgumentException("请选择图片文件");
         if (file.getSize() > MAX_SIZE) throw new IllegalArgumentException("图片不能超过 10 MB");
         byte[] bytes = file.getBytes();
@@ -71,6 +71,23 @@ public class LocalImageStorageService {
     public StoredImage loadForAdmin(String id) throws IOException {
         ImageResourceRecord row = mapper.findById(id);
         return row == null ? null : load(row);
+    }
+
+    public String copyAsResult(String ownerId, String sourceId) throws IOException {
+        ImageResourceRecord source = mapper.findById(sourceId);
+        if (source == null || !ownerId.equals(source.ownerId())) throw new SecurityException("无权复制该图片");
+        Path sourcePath = root.resolve(source.storagePath()).normalize();
+        if (!sourcePath.startsWith(root) || !Files.isRegularFile(sourcePath)) throw new IllegalArgumentException("源图片不存在");
+        String id = UUID.randomUUID().toString();
+        String extension = "image/png".equals(source.contentType()) ? ".png" : ".jpg";
+        Path directory = root.resolve(ownerId).resolve("result").normalize();
+        if (!directory.startsWith(root)) throw new IllegalArgumentException("非法存储路径");
+        Files.createDirectories(directory);
+        Path target = directory.resolve(id + extension);
+        Files.copy(sourcePath, target, StandardCopyOption.COPY_ATTRIBUTES);
+        String relativePath = root.relativize(target).toString().replace('\\', '/');
+        mapper.insert(id, ownerId, "result", "mock-result" + extension, relativePath, source.contentType(), source.sizeBytes(), source.width(), source.height(), source.sha256());
+        return id;
     }
 
     private StoredImage load(ImageResourceRecord row) throws IOException {

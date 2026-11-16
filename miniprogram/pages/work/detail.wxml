@@ -9,10 +9,11 @@
     <view wx:if="{{isPublished}}" class="work-actions"><button class="like-button {{work.liked ? 'liked' : ''}}" bindtap="toggleLike"><image src="{{work.liked ? '/assets/icons/ui-heart-filled.png' : '/assets/icons/ui-heart.png'}}"></image><text>{{work.liked ? '已点赞' : '点赞'}} {{work.likes}}</text></button><button wx:if="{{work.mode !== 'custom'}}" class="primary-button same-button" bindtap="useTemplate">使用同款</button><button wx:else class="secondary-button same-button" disabled>私人风格不可复用</button></view>
     <view wx:else class="review-note surface"><text>审核状态：{{work.statusLabel}}</text><text>{{work.reviewReason || '作品尚未公开，仅你自己可以查看。具体审核操作将在管理员端完成。'}}</text></view>
     <view wx:if="{{isPublished}}" class="comment-section">
-      <view class="comment-head"><text>评论</text><text>{{comments.length}} 条</text></view>
-      <view class="comment-composer surface"><input value="{{commentText}}" maxlength="200" placeholder="说说你对这幅作品的感受" bindinput="onCommentInput"></input><button loading="{{submittingComment}}" bindtap="submitComment">发送</button></view>
+      <view class="comment-head"><view><text>作品评论</text><text>友善交流，分享你的感受</text></view><text>{{commentCount}} 条</text></view>
+      <view class="comment-composer surface"><textarea value="{{commentText}}" maxlength="400" auto-height cursor="{{commentCursor}}" placeholder="说说你对这幅作品的感受…" bindinput="onCommentInput"></textarea><view class="composer-bottom"><view><text class="emoji-trigger {{emojiOpen ? 'active' : ''}}" bindtap="toggleEmoji">☺</text><text class="count">{{commentLength}} / 200</text></view><button loading="{{submittingComment}}" disabled="{{!canSendComment || submittingComment}}" bindtap="submitComment">发送</button></view></view>
+      <view wx:if="{{emojiOpen}}" class="emoji-panel surface"><text wx:for="{{emojis}}" wx:key="*this" data-emoji="{{item}}" bindtap="insertEmoji">{{item}}</text></view>
       <view wx:if="{{comments.length}}" class="comment-list">
-        <view class="comment-item" wx:for="{{comments}}" wx:key="id"><view class="comment-avatar">{{item.avatarText}}</view><view class="comment-main"><view class="comment-author"><text>{{item.author}}</text><text>{{item.displayDate}}</text></view><text class="comment-content">{{item.content}}</text><text wx:if="{{item.canDelete}}" class="comment-delete" data-id="{{item.id}}" bindtap="deleteComment">删除</text></view></view>
+        <view class="comment-item" wx:for="{{comments}}" wx:key="id"><view class="comment-avatar">{{item.avatarText}}</view><view class="comment-main"><view class="comment-author"><view><text>{{item.author}}</text><text>{{item.displayDate}}</text></view><text wx:if="{{item.canDelete}}" class="comment-menu" data-id="{{item.id}}" bindtap="deleteComment">•••</text></view><text class="comment-content" selectable>{{item.content}}</text></view></view>
       </view>
       <view wx:else class="comment-empty">还没有评论，来发表第一条吧</view>
     </view>

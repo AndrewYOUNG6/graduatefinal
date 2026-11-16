@@ -15,7 +15,7 @@ public class UserAuthInterceptor implements HandlerInterceptor {
 
     @Override public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
         String authorization = request.getHeader("Authorization");
-        String token = authorization != null && authorization.startsWith("Bearer ") ? authorization.substring(7) : request.getParameter("access_token");
+        String token = authorization != null && authorization.startsWith("Bearer ") ? authorization.substring(7) : null;
         String userId = sessions.resolve(token);
         if (userId != null) { UserContext.set(userId); return true; }
         response.setStatus(401);

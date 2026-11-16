@@ -23,6 +23,8 @@ spring:
     console:
       enabled: false
 stylelab:
+  database:
+    require-tidb: true
   worker:
     token: ${STYLELAB_WORKER_TOKEN:stylelab-worker-dev}
     mock-enabled: ${STYLELAB_MOCK_WORKER:false}

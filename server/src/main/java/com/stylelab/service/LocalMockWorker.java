@@ -9,8 +9,9 @@ import java.time.LocalDateTime;
 @Component
 public class LocalMockWorker {
     private final BusinessMapper mapper;
+    private final LocalImageStorageService storage;
     @Value("${stylelab.worker.mock-enabled:true}") private boolean enabled;
-    public LocalMockWorker(BusinessMapper mapper){this.mapper=mapper;}
+    public LocalMockWorker(BusinessMapper mapper,LocalImageStorageService storage){this.mapper=mapper;this.storage=storage;}
     @Scheduled(fixedDelay=2000,initialDelay=2500)
-    public void process(){if(!enabled)return;String id=mapper.findWaitingTaskId();if(id==null||mapper.claimTask(id,"local-mock",LocalDateTime.now().plusMinutes(5)) == 0)return;var task=mapper.findTaskForWorker(id);mapper.completeTask(id,"local-mock",task.contentImageId());}
+    public void process(){if(!enabled)return;String id=mapper.findWaitingTaskId();if(id==null||mapper.claimTask(id,"local-mock",LocalDateTime.now().plusMinutes(5)) == 0)return;var task=mapper.findTaskForWorker(id);try{String resultId=storage.copyAsResult(task.ownerId(),task.contentImageId());mapper.completeTask(id,"local-mock",resultId);}catch(Exception e){mapper.failTask(id,"local-mock","MOCK_RESULT_FAILED",String.valueOf(e.getMessage()));}}
 }

@@ -10,6 +10,7 @@ const menus = [
   ['/works', '作品审核'],
   ['/tasks', '任务监控'],
   ['/comments', '评论管理'],
+  ['/templates', '模板管理'],
   ['/audit-logs', '审计日志']
 ]
 

@@ -1,0 +1,11 @@
+<view class="editor-page">
+  <view class="editor-head"><text>基础调整</text><text>不会覆盖模型原图</text></view>
+  <view class="canvas-shell ratio-{{ratioKey}}" catchtouchstart="touchStart" catchtouchmove="touchMove" catchtouchend="touchEnd">
+    <canvas type="2d" id="editor-canvas" class="editor-canvas"></canvas>
+    <view class="grid-line grid-v one"></view><view class="grid-line grid-v two"></view><view class="grid-line grid-h one"></view><view class="grid-line grid-h two"></view>
+  </view>
+  <view class="scale-row"><text>缩放</text><slider value="{{scaleSlider}}" min="50" max="300" activeColor="#dfe8df" backgroundColor="#4a514c" block-color="#fff" block-size="18" bindchanging="changeScale" bindchange="changeScale"/><text>{{scaleText}}×</text></view>
+  <scroll-view class="ratio-scroll" scroll-x show-scrollbar="{{false}}"><view class="ratio-list"><view class="tool-chip {{ratio === item.value ? 'active' : ''}}" wx:for="{{ratios}}" wx:key="value" data-value="{{item.value}}" data-key="{{item.key}}" bindtap="changeRatio">{{item.label}}</view></view></scroll-view>
+  <view class="tool-grid"><view bindtap="rotateLeft"><text class="tool-icon">↶</text><text>左转</text></view><view bindtap="rotateRight"><text class="tool-icon">↷</text><text>右转</text></view><view bindtap="toggleFlip"><text class="tool-icon">⇆</text><text>水平翻转</text></view><view bindtap="reset"><text class="tool-icon">↺</text><text>重置</text></view></view>
+  <view class="editor-actions"><button class="cancel" bindtap="cancel">取消</button><button class="save" loading="{{saving}}" disabled="{{saving || !ready}}" bindtap="save">保存新版本</button></view>
+</view>

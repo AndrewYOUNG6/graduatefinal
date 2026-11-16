@@ -66,6 +66,7 @@ CREATE TABLE IF NOT EXISTS tasks (
   content_image_id VARCHAR(64),
   style_image_id VARCHAR(64),
   result_image_id VARCHAR(64),
+  selected_image_id VARCHAR(64),
   content_image VARCHAR(500),
   style_image VARCHAR(500),
   result_image VARCHAR(500),
@@ -100,9 +101,13 @@ CREATE TABLE IF NOT EXISTS works (
   publication_status VARCHAR(20) NOT NULL DEFAULT 'pending',
   review_reason VARCHAR(255) NOT NULL DEFAULT '',
   result_image VARCHAR(500),
+  result_image_id VARCHAR(64),
   view_count BIGINT NOT NULL DEFAULT 0,
   like_count BIGINT NOT NULL DEFAULT 0,
+  deleted BOOLEAN NOT NULL DEFAULT FALSE,
+  deleted_at TIMESTAMP(3),
   created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  published_at TIMESTAMP(3),
   reviewed_at TIMESTAMP(3)
 );
 
@@ -122,7 +127,23 @@ CREATE TABLE IF NOT EXISTS comments (
   author VARCHAR(80) NOT NULL,
   content VARCHAR(500) NOT NULL,
   status VARCHAR(20) NOT NULL DEFAULT 'visible',
-  created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+  review_reason VARCHAR(255) NOT NULL DEFAULT '',
+  reviewed_by VARCHAR(80),
+  reviewed_at TIMESTAMP(3),
+  created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  deleted_at TIMESTAMP(3)
+);
+
+CREATE TABLE IF NOT EXISTS image_edits (
+  id VARCHAR(64) PRIMARY KEY,
+  task_id VARCHAR(64) NOT NULL,
+  owner_id VARCHAR(64) NOT NULL,
+  source_image_id VARCHAR(64) NOT NULL,
+  output_image_id VARCHAR(64) NOT NULL,
+  edit_snapshot CLOB NOT NULL,
+  created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  deleted_at TIMESTAMP(3)
 );
 
 CREATE TABLE IF NOT EXISTS work_likes (
@@ -163,6 +184,7 @@ ALTER TABLE tasks ADD COLUMN IF NOT EXISTS strength VARCHAR(20);
 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS content_image_id VARCHAR(64);
 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS style_image_id VARCHAR(64);
 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS result_image_id VARCHAR(64);
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS selected_image_id VARCHAR(64);
 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS param_snapshot CLOB;
 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS error_code VARCHAR(50);
 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS worker_id VARCHAR(80);
@@ -182,4 +204,19 @@ ALTER TABLE works ADD COLUMN IF NOT EXISTS strength VARCHAR(20);
 ALTER TABLE works ADD COLUMN IF NOT EXISTS mode VARCHAR(20) NOT NULL DEFAULT 'template';
 ALTER TABLE works ADD COLUMN IF NOT EXISTS view_count BIGINT NOT NULL DEFAULT 0;
 ALTER TABLE works ADD COLUMN IF NOT EXISTS like_count BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE works ADD COLUMN IF NOT EXISTS published_at TIMESTAMP(3);
+ALTER TABLE works ADD COLUMN IF NOT EXISTS deleted BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE works ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMP(3);
+ALTER TABLE works ADD COLUMN IF NOT EXISTS result_image_id VARCHAR(64);
 ALTER TABLE comments ADD COLUMN IF NOT EXISTS author_id VARCHAR(64) NOT NULL DEFAULT 'legacy-user';
+ALTER TABLE comments ADD COLUMN IF NOT EXISTS review_reason VARCHAR(255) NOT NULL DEFAULT '';
+ALTER TABLE comments ADD COLUMN IF NOT EXISTS reviewed_by VARCHAR(80);
+ALTER TABLE comments ADD COLUMN IF NOT EXISTS reviewed_at TIMESTAMP(3);
+ALTER TABLE comments ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;
+ALTER TABLE comments ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMP(3);
+
+UPDATE tasks SET selected_image_id=result_image_id WHERE selected_image_id IS NULL AND result_image_id IS NOT NULL;
+UPDATE works SET result_image_id=(SELECT t.result_image_id FROM tasks t WHERE t.id=works.task_id) WHERE result_image_id IS NULL AND task_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_tasks_status_created ON tasks(status,created_at);
+CREATE INDEX IF NOT EXISTS idx_works_review_created ON works(review_status,created_at);
+CREATE INDEX IF NOT EXISTS idx_reviews_work_created ON work_reviews(work_id,created_at);

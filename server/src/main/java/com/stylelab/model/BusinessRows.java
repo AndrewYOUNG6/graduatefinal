@@ -9,6 +9,6 @@ public final class BusinessRows {
                           boolean favorite,String publicationStatus,LocalDateTime createdAt,LocalDateTime startedAt,LocalDateTime finishedAt) {}
     public record WorkRow(String id,String taskId,String ownerId,String title,String description,String author,String templateId,String template,
                           String strength,String mode,String reviewStatus,String publicationStatus,String reviewReason,String resultImageId,
-                          long views,long likes,LocalDateTime createdAt,LocalDateTime reviewedAt) {}
+                          long views,long likes,long commentCount,boolean liked,LocalDateTime createdAt,LocalDateTime publishedAt,LocalDateTime reviewedAt) {}
     public record CommentRow(String id,String workId,String authorId,String author,String content,LocalDateTime createdAt) {}
 }

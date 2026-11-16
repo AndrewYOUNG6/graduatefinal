@@ -32,9 +32,9 @@ def infer(content, style, output):
     if not output.exists():
         raise RuntimeError("StyleID 没有生成结果文件")
 
-def upload(path):
+def upload(job_id, path):
     with path.open("rb") as stream:
-        return api("POST", "/api/worker/files", files={"file": (path.name, stream, "image/png")})["id"]
+        return api("POST", f"/api/worker/jobs/{job_id}/files?workerId={WORKER_ID}", files={"file": (path.name, stream, "image/png")})["id"]
 
 def process(job):
     with tempfile.TemporaryDirectory(prefix="stylelab-") as directory:
@@ -45,7 +45,7 @@ def process(job):
         if style: download(job["styleImageId"], style)
         api("POST", f"/api/worker/jobs/{job['id']}/heartbeat", json={"workerId": WORKER_ID, "progress": 35})
         infer(content, style, output)
-        result_id = upload(output)
+        result_id = upload(job["id"], output)
         api("POST", f"/api/worker/jobs/{job['id']}/complete", json={"workerId": WORKER_ID, "resultImageId": result_id})
 
 def main():
