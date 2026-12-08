@@ -1,14 +1,20 @@
 import os
 import pathlib
 import subprocess
+import sys
 import tempfile
+import threading
 import time
 import requests
 
 BASE_URL = os.environ.get("STYLELAB_SERVER_URL", "http://127.0.0.1:8080").rstrip("/")
 TOKEN = os.environ.get("STYLELAB_WORKER_TOKEN", "stylelab-worker-dev")
 WORKER_ID = os.environ.get("STYLELAB_WORKER_ID", "autodl-styleid-1")
-STYLEID_COMMAND = os.environ.get("STYLEID_COMMAND", "")
+STYLEID_ROOT = pathlib.Path(os.environ.get("STYLEID_ROOT", "/root/autodl-tmp/stylelab/StyleID"))
+STYLEID_PYTHON = os.environ.get("STYLEID_PYTHON", sys.executable)
+STYLEID_INFER_SCRIPT = pathlib.Path(os.environ.get("STYLEID_INFER_SCRIPT", pathlib.Path(__file__).with_name("styleid_infer.py")))
+STYLEID_WORK_ROOT = os.environ.get("STYLEID_WORK_ROOT", "/root/autodl-tmp/stylelab/worker-tmp")
+TEMPLATE_STYLE_DIR = pathlib.Path(os.environ.get("STYLELAB_TEMPLATE_STYLE_DIR", "/root/autodl-tmp/stylelab/template-styles"))
 HEADERS = {"X-Worker-Token": TOKEN}
 
 def api(method, path, **kwargs):
@@ -24,11 +30,36 @@ def download(resource_id, target):
     response.raise_for_status()
     target.write_bytes(response.content)
 
-def infer(content, style, output):
-    if not STYLEID_COMMAND:
-        raise RuntimeError("STYLEID_COMMAND 未配置，AutoDL 上请指向真实 StyleID 推理命令")
-    command = STYLEID_COMMAND.format(content=content, style=style or "", output=output)
-    subprocess.run(command, shell=True, check=True)
+def template_style(template_id):
+    if not template_id:
+        raise RuntimeError("模板任务缺少 templateId")
+    for suffix in (".png", ".jpg", ".jpeg", ".webp"):
+        candidate = TEMPLATE_STYLE_DIR / f"{template_id}{suffix}"
+        if candidate.is_file():
+            return candidate
+    raise RuntimeError(f"模板 {template_id} 缺少参考风格图，请放入 {TEMPLATE_STYLE_DIR}")
+
+def infer(job, content, style, output):
+    if not STYLEID_INFER_SCRIPT.is_file():
+        raise RuntimeError(f"单图推理适配器不存在: {STYLEID_INFER_SCRIPT}")
+    command = [
+        STYLEID_PYTHON,
+        "-u",
+        str(STYLEID_INFER_SCRIPT),
+        "--styleid-root",
+        str(STYLEID_ROOT),
+        "--content",
+        str(content),
+        "--style",
+        str(style),
+        "--output",
+        str(output),
+        "--strength",
+        job.get("strength") or "medium",
+        "--work-root",
+        STYLEID_WORK_ROOT,
+    ]
+    subprocess.run(command, check=True)
     if not output.exists():
         raise RuntimeError("StyleID 没有生成结果文件")
 
@@ -36,15 +67,33 @@ def upload(job_id, path):
     with path.open("rb") as stream:
         return api("POST", f"/api/worker/jobs/{job_id}/files?workerId={WORKER_ID}", files={"file": (path.name, stream, "image/png")})["id"]
 
+def keep_lease(job_id, stop_event):
+    while not stop_event.wait(30):
+        try:
+            api("POST", f"/api/worker/jobs/{job_id}/heartbeat", json={"workerId": WORKER_ID, "progress": 60})
+        except Exception as exc:
+            print(f"heartbeat warning: {exc}", flush=True)
+
 def process(job):
     with tempfile.TemporaryDirectory(prefix="stylelab-") as directory:
         root = pathlib.Path(directory)
         content, output = root / "content.png", root / "result.png"
-        style = root / "style.png" if job.get("styleImageId") else None
         download(job["contentImageId"], content)
-        if style: download(job["styleImageId"], style)
+        if job.get("styleImageId"):
+            style = root / "style.png"
+            download(job["styleImageId"], style)
+        else:
+            style = template_style(job.get("templateId"))
         api("POST", f"/api/worker/jobs/{job['id']}/heartbeat", json={"workerId": WORKER_ID, "progress": 35})
-        infer(content, style, output)
+        stop_event = threading.Event()
+        heartbeat = threading.Thread(target=keep_lease, args=(job["id"], stop_event), daemon=True)
+        heartbeat.start()
+        try:
+            infer(job, content, style, output)
+        finally:
+            stop_event.set()
+            heartbeat.join(timeout=2)
+        api("POST", f"/api/worker/jobs/{job['id']}/heartbeat", json={"workerId": WORKER_ID, "progress": 90})
         result_id = upload(job["id"], output)
         api("POST", f"/api/worker/jobs/{job['id']}/complete", json={"workerId": WORKER_ID, "resultImageId": result_id})
 
