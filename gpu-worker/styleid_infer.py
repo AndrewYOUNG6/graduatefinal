@@ -28,6 +28,13 @@ def _positive_float(value, name):
     return number
 
 
+def _positive_int(value, name):
+    number = int(value)
+    if number <= 0:
+        raise ValueError(f"{name} must be greater than zero")
+    return number
+
+
 def resolve_parameters(strength, gamma=None, temperature=None):
     if strength not in STRENGTH_PARAMETERS:
         raise ValueError(f"unsupported strength: {strength}")
@@ -47,6 +54,7 @@ def run_inference(
     strength="medium",
     gamma=None,
     temperature=None,
+    ddim_inv_steps=50,
     python_executable=sys.executable,
     work_root=None,
     threads=8,
@@ -65,6 +73,7 @@ def run_inference(
         raise FileNotFoundError(f"style image not found: {style}")
 
     gamma, temperature = resolve_parameters(strength, gamma, temperature)
+    ddim_inv_steps = _positive_int(ddim_inv_steps, "ddim_inv_steps")
     work_parent = pathlib.Path(work_root).expanduser().resolve() if work_root else None
     if work_parent:
         work_parent.mkdir(parents=True, exist_ok=True)
@@ -90,6 +99,8 @@ def run_inference(
             str(gamma),
             "--T",
             str(temperature),
+            "--ddim_inv_steps",
+            str(ddim_inv_steps),
             "--precomputed",
             "",
             "--output_path",
@@ -107,7 +118,7 @@ def run_inference(
             }
         )
         print(
-            f"StyleID inference started: strength={strength}, gamma={gamma}, T={temperature}",
+            f"StyleID inference started: strength={strength}, gamma={gamma}, T={temperature}, ddim_inv_steps={ddim_inv_steps}",
             flush=True,
         )
         subprocess.run(command, cwd=styleid_root, env=environment, check=True)
@@ -133,6 +144,7 @@ def build_parser():
     parser.add_argument("--strength", choices=sorted(STRENGTH_PARAMETERS), default="medium")
     parser.add_argument("--gamma", type=float)
     parser.add_argument("--temperature", "--T", dest="temperature", type=float)
+    parser.add_argument("--ddim-inv-steps", dest="ddim_inv_steps", type=int, default=50)
     parser.add_argument("--python", default=os.environ.get("STYLEID_PYTHON", sys.executable))
     parser.add_argument("--work-root", default=os.environ.get("STYLEID_WORK_ROOT"))
     parser.add_argument("--threads", type=int, default=int(os.environ.get("STYLEID_CPU_THREADS", "8")))
@@ -149,6 +161,7 @@ def main():
         strength=args.strength,
         gamma=args.gamma,
         temperature=args.temperature,
+        ddim_inv_steps=args.ddim_inv_steps,
         python_executable=args.python,
         work_root=args.work_root,
         threads=args.threads,

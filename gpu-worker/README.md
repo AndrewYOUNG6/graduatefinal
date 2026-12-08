@@ -10,6 +10,26 @@ Worker 只调用 Spring Boot API，不直接连接 TiDB。后端负责持久化�
 - 模板模式暂时从 `STYLELAB_TEMPLATE_STYLE_DIR/<templateId>.(png|jpg|jpeg|webp)` 读取参考风格图；缺失时任务会明确失败，不会生成假结果。
 - 默认关闭 StyleID 的 `precomputed_feats`，防止每张输入产生数 GB 中间文件。
 
+## Worker任务参数契约
+
+Spring Boot领取接口返回结构化的 `paramSnapshot`，Worker必须使用快照中的实际参数，不允许仅凭强度名称自行决定参数：
+
+```json
+{
+  "contractVersion": "1.0",
+  "strength": "medium",
+  "modelVersion": "StyleID-d4ea655-sd-v1-4",
+  "configVersion": "custom-1.0",
+  "parameters": {
+    "gamma": 0.75,
+    "temperature": 1.5,
+    "ddimInvSteps": 50
+  }
+}
+```
+
+快照缺失、字段不完整、任务强度不一致或参数越界时，Worker回传 `INVALID_PARAM_SNAPSHOT`，不会静默降级为默认参数。不支持的协议或模型版本分别返回 `UNSUPPORTED_PARAM_CONTRACT`、`UNSUPPORTED_MODEL_VERSION`。
+
 ## AutoDL 独立验证单图适配器
 
 把发布包上传到 `/root/autodl-tmp/stylelab` 并解压，得到 `/root/autodl-tmp/stylelab/gpu-worker`，然后执行：

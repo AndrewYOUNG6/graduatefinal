@@ -1,3 +1,4 @@
+import json
 import os
 import pathlib
 import subprocess
@@ -16,6 +17,14 @@ STYLEID_INFER_SCRIPT = pathlib.Path(os.environ.get("STYLEID_INFER_SCRIPT", pathl
 STYLEID_WORK_ROOT = os.environ.get("STYLEID_WORK_ROOT", "/root/autodl-tmp/stylelab/worker-tmp")
 TEMPLATE_STYLE_DIR = pathlib.Path(os.environ.get("STYLELAB_TEMPLATE_STYLE_DIR", "/root/autodl-tmp/stylelab/template-styles"))
 HEADERS = {"X-Worker-Token": TOKEN}
+SUPPORTED_PARAM_CONTRACTS = {"1.0"}
+SUPPORTED_MODEL_VERSIONS = {"StyleID-d4ea655-sd-v1-4"}
+
+
+class WorkerTaskError(RuntimeError):
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code = code
 
 def api(method, path, **kwargs):
     response = requests.request(method, BASE_URL + path, headers={**HEADERS, **kwargs.pop("headers", {})}, timeout=120, **kwargs)
@@ -39,9 +48,43 @@ def template_style(template_id):
             return candidate
     raise RuntimeError(f"模板 {template_id} 缺少参考风格图，请放入 {TEMPLATE_STYLE_DIR}")
 
+
+def inference_parameters(job):
+    snapshot = job.get("paramSnapshot")
+    if isinstance(snapshot, str):
+        try:
+            snapshot = json.loads(snapshot)
+        except json.JSONDecodeError as exc:
+            raise WorkerTaskError("INVALID_PARAM_SNAPSHOT", "任务参数快照不是有效JSON") from exc
+    if not isinstance(snapshot, dict):
+        raise WorkerTaskError("INVALID_PARAM_SNAPSHOT", "任务缺少结构化参数快照")
+    if snapshot.get("contractVersion") not in SUPPORTED_PARAM_CONTRACTS:
+        raise WorkerTaskError("UNSUPPORTED_PARAM_CONTRACT", "Worker不支持该参数协议版本")
+    if snapshot.get("modelVersion") not in SUPPORTED_MODEL_VERSIONS:
+        raise WorkerTaskError("UNSUPPORTED_MODEL_VERSION", "Worker不支持该模型版本")
+    if snapshot.get("strength") != job.get("strength"):
+        raise WorkerTaskError("INVALID_PARAM_SNAPSHOT", "任务强度与参数快照不一致")
+    parameters = snapshot.get("parameters")
+    if not isinstance(parameters, dict):
+        raise WorkerTaskError("INVALID_PARAM_SNAPSHOT", "参数快照缺少parameters")
+    try:
+        gamma = float(parameters["gamma"])
+        temperature = float(parameters["temperature"])
+        ddim_inv_steps = int(parameters["ddimInvSteps"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise WorkerTaskError("INVALID_PARAM_SNAPSHOT", "参数快照缺少gamma、temperature或ddimInvSteps") from exc
+    if not 0 < gamma <= 1:
+        raise WorkerTaskError("INVALID_PARAM_SNAPSHOT", "gamma必须在(0,1]范围")
+    if not 0 < temperature <= 10:
+        raise WorkerTaskError("INVALID_PARAM_SNAPSHOT", "temperature必须在(0,10]范围")
+    if not 1 <= ddim_inv_steps <= 200:
+        raise WorkerTaskError("INVALID_PARAM_SNAPSHOT", "ddimInvSteps必须在1到200范围")
+    return gamma, temperature, ddim_inv_steps
+
 def infer(job, content, style, output):
     if not STYLEID_INFER_SCRIPT.is_file():
         raise RuntimeError(f"单图推理适配器不存在: {STYLEID_INFER_SCRIPT}")
+    gamma, temperature, ddim_inv_steps = inference_parameters(job)
     command = [
         STYLEID_PYTHON,
         "-u",
@@ -56,6 +99,12 @@ def infer(job, content, style, output):
         str(output),
         "--strength",
         job.get("strength") or "medium",
+        "--gamma",
+        str(gamma),
+        "--temperature",
+        str(temperature),
+        "--ddim-inv-steps",
+        str(ddim_inv_steps),
         "--work-root",
         STYLEID_WORK_ROOT,
     ]
@@ -107,7 +156,8 @@ def main():
             try:
                 process(job)
             except Exception as exc:
-                api("POST", f"/api/worker/jobs/{job['id']}/fail", json={"workerId": WORKER_ID, "errorCode": "STYLEID_FAILED", "errorMessage": str(exc)[:240]})
+                error_code = exc.code if isinstance(exc, WorkerTaskError) else "STYLEID_FAILED"
+                api("POST", f"/api/worker/jobs/{job['id']}/fail", json={"workerId": WORKER_ID, "errorCode": error_code, "errorMessage": str(exc)[:240]})
         except Exception as exc:
             print(f"worker error: {exc}", flush=True)
             time.sleep(5)

@@ -27,12 +27,13 @@ class StyleIdInferTest(unittest.TestCase):
                     parser.add_argument('--sty')
                     parser.add_argument('--gamma')
                     parser.add_argument('--T')
+                    parser.add_argument('--ddim_inv_steps')
                     parser.add_argument('--precomputed')
                     parser.add_argument('--output_path')
                     args = parser.parse_args()
                     output = pathlib.Path(args.output_path)
                     output.mkdir(parents=True, exist_ok=True)
-                    (output / 'content_stylized_style.png').write_bytes((args.gamma + ',' + args.T).encode())
+                    (output / 'content_stylized_style.png').write_bytes((args.gamma + ',' + args.T + ',' + args.ddim_inv_steps).encode())
                     """
                 ),
                 encoding="utf-8",
@@ -41,10 +42,10 @@ class StyleIdInferTest(unittest.TestCase):
             content.write_bytes(b"content")
             style.write_bytes(b"style")
 
-            run_inference(styleid_root, content, style, output, strength="strong", threads=2)
+            run_inference(styleid_root, content, style, output, strength="strong", ddim_inv_steps=30, threads=2)
 
             self.assertTrue(output.is_file())
-            self.assertEqual(b"0.3,1.5", output.read_bytes())
+            self.assertEqual(b"0.3,1.5,30", output.read_bytes())
 
 
 if __name__ == "__main__":
