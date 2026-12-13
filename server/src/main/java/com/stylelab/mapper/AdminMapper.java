@@ -38,6 +38,8 @@ public interface AdminMapper {
     @Select("SELECT content_image_id FROM tasks WHERE id=#{id}") String findTaskContentImageId(String id);
     @Select("SELECT style_image_id FROM tasks WHERE id=#{id}") String findTaskStyleImageId(String id);
     @Select("SELECT COUNT(*) FROM image_edits WHERE task_id=#{id} AND deleted_at IS NULL") long countTaskEdits(String id);
+    @Select("SELECT e.id,e.source_image_id AS sourceImageId,e.output_image_id AS outputImageId,e.edit_snapshot AS editSnapshot,e.created_at AS createdAt FROM image_edits e WHERE e.task_id=#{taskId} AND e.deleted_at IS NULL ORDER BY e.created_at") List<Map<String,Object>> findTaskEdits(String taskId);
+    @Select("SELECT output_image_id FROM image_edits WHERE task_id=#{taskId} AND id=#{editId} AND deleted_at IS NULL") String findTaskEditImageId(String taskId,String editId);
     @Update("UPDATE tasks SET status='failed',progress=100,error_code='ADMIN_TERMINATED',error_message=#{reason},lease_until=NULL,finished_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status IN ('waiting','processing')") int terminateTask(String id,String reason);
     @Select("SELECT COALESCE(AVG(TIMESTAMPDIFF(SECOND,started_at,finished_at)),0) FROM tasks WHERE status='success' AND started_at IS NOT NULL AND finished_at IS NOT NULL") double averageTaskSeconds();
     @Select("SELECT COALESCE(error_code,'UNKNOWN') AS `errorCode`,COUNT(*) AS `count` FROM tasks WHERE status='failed' GROUP BY COALESCE(error_code,'UNKNOWN') ORDER BY `count` DESC") List<Map<String,Object>> failureDistribution();
