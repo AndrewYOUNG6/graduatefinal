@@ -23,6 +23,7 @@
         </view>
       </view>
     </scroll-view>
+    <view wx:if="{{templateError}}" class="surface empty-state"><text>{{templateError}}</text><button class="secondary-button" bindtap="retryTemplates">重新加载模板</button></view>
     <view class="section-head"><text class="section-title">最近创作</text><text class="section-link" bindtap="openHistory">全部记录</text></view>
     <view wx:if="{{recentTask}}" class="recent surface" bindtap="openTask">
       <view class="recent-thumb tone-{{recentTask.tone}}"><image wx:if="{{recentTask.contentImage}}" src="{{recentTask.contentImage}}" mode="aspectFill"></image><text wx:else>{{recentTask.icon}}</text></view>
@@ -30,5 +31,6 @@
       <image class="recent-arrow" src="/assets/icons/ui-chevron.png"></image>
     </view>
     <view wx:else class="surface empty-state" bindtap="startCreate"><image class="empty-icon-image" src="/assets/icons/ui-empty.png"></image><text>还没有作品，去完成第一次创作</text></view>
+    <text wx:if="{{taskError}}" class="section-link">{{taskError}}</text>
   </view>
 </scroll-view>

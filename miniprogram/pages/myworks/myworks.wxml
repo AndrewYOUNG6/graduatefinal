@@ -6,7 +6,9 @@
     <view wx:if="{{loggedIn}}" class="filter-row">
       <view class="filter-chip {{filter === item.id ? 'active' : ''}}" wx:for="{{filters}}" wx:key="id" data-id="{{item.id}}" bindtap="chooseFilter">{{item.name}}</view>
     </view>
-    <view wx:if="{{works.length}}" class="work-list">
+    <view wx:if="{{loadError}}" class="surface empty-state"><text>{{loadError}}</text><button class="secondary-button" bindtap="loadWorks">重新加载</button></view>
+    <view wx:elif="{{loading}}" class="surface empty-state">正在加载作品...</view>
+    <view wx:elif="{{works.length}}" class="work-list">
       <view class="work-item surface" wx:for="{{works}}" wx:key="id">
         <view class="work-thumb tone-{{item.tone}}" data-id="{{item.id}}" bindtap="openWork"><image wx:if="{{item.resultImage}}" src="{{item.resultImage}}" mode="aspectFill"></image><text wx:else>{{item.icon}}</text></view>
         <view class="work-info">

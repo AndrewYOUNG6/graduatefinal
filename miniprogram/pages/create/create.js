@@ -16,18 +16,20 @@ Page({
       { id: 'strong', label: '浓郁', desc: '风格表现更明显' }
     ],
     contentImage: '', styleImage: '', contentImageInfo: null, styleImageInfo: null,
-    submitting: false
+    submitting: false, templateLoadError: ''
   },
 
   async onShow() {
-    if (!app.globalData.templates.length) await app.loadTemplates()
+    let templateLoadError = ''
+    if (!app.globalData.templates.length) { try { await app.loadTemplates() } catch (error) { templateLoadError = error.message || '模板读取失败，请检查网络后重试' } }
     const templates = app.globalData.templates.filter(item => item.enabled && item.complete)
     const recreate = wx.getStorageSync('stylelab_recreate_config')
     const requestedMode = wx.getStorageSync('stylelab_create_mode')
     const selected = (recreate && recreate.templateId !== 'custom' && recreate.templateId) || wx.getStorageSync('stylelab_selected_template') || this.data.selectedTemplate
-    const selectedTemplateData = templates.find(item => item.id === selected) || templates[0]
+    const selectedTemplateData = templates.find(item => item.id === selected) || templates[0] || {}
+    if (!templates.length && !templateLoadError) templateLoadError = '暂无可用官方模板，请先在管理端补齐模板信息并启用'
     const storedStrength = wx.getStorageSync('stylelab_selected_strength')
-    const next = { templates, selectedTemplate: selectedTemplateData.id, selectedTemplateData, strength: storedStrength || this.data.strength }
+    const next = { templates, selectedTemplate: selectedTemplateData.id || '', selectedTemplateData, strength: storedStrength || this.data.strength, templateLoadError }
     if (storedStrength) wx.removeStorageSync('stylelab_selected_strength')
     if (requestedMode) {
       next.mode = requestedMode
@@ -47,6 +49,7 @@ Page({
     }
     this.setData(next)
   },
+  retryTemplates() { app.loadTemplates().then(() => this.onShow()).catch(error => this.setData({ templateLoadError: error.message || '模板加载失败，请重试' })) },
 
   setMode(e) { this.setData({ mode: e.currentTarget.dataset.mode }) },
   chooseTemplate(e) {

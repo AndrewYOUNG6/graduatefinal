@@ -8,7 +8,10 @@
         <view class="category {{category === item ? 'active' : ''}}" wx:for="{{categories}}" wx:key="*this" data-category="{{item}}" bindtap="chooseCategory">{{item}}</view>
       </view>
     </scroll-view>
-    <view class="template-grid">
+    <view wx:if="{{loadError}}" class="surface empty-state"><text>{{loadError}}</text><button class="secondary-button" bindtap="loadTemplates">重新加载</button></view>
+    <view wx:elif="{{loading}}" class="surface empty-state">正在加载模板...</view>
+    <view wx:elif="{{!visibleTemplates.length}}" class="surface empty-state">当前没有可用模板</view>
+    <view wx:else class="template-grid">
       <view class="template-card" wx:for="{{visibleTemplates}}" wx:key="id" data-id="{{item.id}}" bindtap="openTemplate">
         <view class="template-cover tone-{{item.tone}}"><text>{{item.icon}}</text><view class="version">v{{item.version}}</view></view>
         <text class="template-name">{{item.name}}</text>

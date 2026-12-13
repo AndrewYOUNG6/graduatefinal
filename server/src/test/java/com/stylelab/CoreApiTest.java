@@ -35,7 +35,21 @@ class CoreApiTest {
     }
 
     @Test void templatesArePublicButUploadRequiresLogin() throws Exception {
-        mockMvc.perform(get("/api/v1/templates")).andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(4));
+        String adminBody = mockMvc.perform(post("/api/admin/auth/login").contentType(MediaType.APPLICATION_JSON).content("{\"username\":\"admin\",\"password\":\"stylelab123\"}"))
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String adminToken = objectMapper.readTree(adminBody).path("data").path("token").asText();
+        String uploadBody = mockMvc.perform(multipart("/api/admin/templates/oil/reference-image").file(png()).header("X-Admin-Token", adminToken))
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String referenceId = objectMapper.readTree(uploadBody).path("data").path("referenceImageId").asText();
+        var template = objectMapper.createObjectNode().put("id", "oil").put("name", "经典油画").put("category", "经典艺术")
+            .put("description", "厚重笔触").put("coverUrl", "/assets/oil-cover.png").put("exampleUrl", "/assets/oil-example.png")
+            .put("referenceImageId", referenceId).put("version", "1.0").put("enabled", true)
+            .put("configJson", "{\"weak\":{\"queryPreserve\":0.8,\"attentionTemperature\":1.2},\"medium\":{\"queryPreserve\":0.6,\"attentionTemperature\":1.0},\"strong\":{\"queryPreserve\":0.4,\"attentionTemperature\":0.8}}");
+        mockMvc.perform(put("/api/admin/templates/oil").header("X-Admin-Token", adminToken).contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(template)))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.enabled").value(true));
+        String publicTemplates = mockMvc.perform(get("/api/v1/templates")).andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(1)).andReturn().getResponse().getContentAsString();
+        org.junit.jupiter.api.Assertions.assertFalse(publicTemplates.contains("referenceImageId"));
+        org.junit.jupiter.api.Assertions.assertFalse(publicTemplates.contains("configJson"));
         MockMultipartFile file = png();
         mockMvc.perform(multipart("/api/v1/files/images").file(file).param("resourceType", "content"))
             .andExpect(status().isUnauthorized());

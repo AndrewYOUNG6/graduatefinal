@@ -78,7 +78,26 @@ class AdminApiTest {
         String imageId = objectMapper.readTree(response).path("data").path("referenceImageId").asText();
         mockMvc.perform(get("/api/admin/templates/oil/reference-image").header("X-Admin-Token", token))
             .andExpect(status().isOk()).andExpect(content().contentType(MediaType.IMAGE_PNG));
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/api/admin/templates/oil/reference-image")
+                .file(png()).header("X-Admin-Token", token)).andExpect(status().isOk());
+        String history = mockMvc.perform(get("/api/admin/templates/oil/reference-history").header("X-Admin-Token", token))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data[0].oldImageId").isNotEmpty()).andReturn().getResponse().getContentAsString();
+        String oldImageId = objectMapper.readTree(history).path("data").get(0).path("oldImageId").asText();
+        mockMvc.perform(get("/api/admin/templates/oil/reference-history/" + oldImageId).header("X-Admin-Token", token))
+            .andExpect(status().isOk()).andExpect(content().contentType(MediaType.IMAGE_PNG));
         org.junit.jupiter.api.Assertions.assertFalse(imageId.isBlank());
+    }
+
+    @Test void templateCannotBeEnabledWithoutValidReferenceAndDisplayFields() throws Exception {
+        String body = mockMvc.perform(post("/api/admin/auth/login").contentType(MediaType.APPLICATION_JSON).content("{\"username\":\"admin\",\"password\":\"stylelab123\"}"))
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String token = objectMapper.readTree(body).path("data").path("token").asText();
+        mockMvc.perform(post("/api/admin/templates/anime/enabled").header("X-Admin-Token", token).contentType(MediaType.APPLICATION_JSON).content("{\"enabled\":true}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(400)).andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("有效参考图")));
+        String publicTemplates = mockMvc.perform(get("/api/v1/templates")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String publicData = objectMapper.readTree(publicTemplates).path("data").toString();
+        org.junit.jupiter.api.Assertions.assertFalse(publicData.contains("referenceImageId"));
+        org.junit.jupiter.api.Assertions.assertFalse(publicData.contains("configJson"));
     }
 
     private MockMultipartFile png() throws Exception {

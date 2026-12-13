@@ -21,6 +21,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class BusinessFlowTest {
     @Autowired MockMvc mvc; @Autowired ObjectMapper json;
     @Test @Timeout(30) void completePublishReviewCommunityFlow() throws Exception {
+        String adminLogin=mvc.perform(post("/api/admin/auth/login").contentType(MediaType.APPLICATION_JSON).content("{\"username\":\"admin\",\"password\":\"stylelab123\"}" )).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String setupAdminToken=json.readTree(adminLogin).at("/data/token").asText(); configureOilTemplate(setupAdminToken);
         String login=mvc.perform(post("/api/v1/auth/wechat-login").contentType(MediaType.APPLICATION_JSON).content("{\"code\":\"flow-user\",\"nickname\":\"链路用户\"}" )).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         String token=json.readTree(login).at("/data/accessToken").asText();
         String upload=mvc.perform(multipart("/api/v1/files/images").file(png()).param("resourceType","content").header("Authorization","Bearer "+token)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
@@ -85,8 +87,7 @@ class BusinessFlowTest {
     @Test @Timeout(30) void templateTaskCarriesUploadedReferenceImageSnapshot() throws Exception {
         String adminLogin=mvc.perform(post("/api/admin/auth/login").contentType(MediaType.APPLICATION_JSON).content("{\"username\":\"admin\",\"password\":\"stylelab123\"}" )).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         String adminToken=json.readTree(adminLogin).at("/data/token").asText();
-        String reference=mvc.perform(multipart("/api/admin/templates/oil/reference-image").file(png()).header("X-Admin-Token",adminToken)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        String referenceId=json.readTree(reference).at("/data/referenceImageId").asText();
+        String referenceId=configureOilTemplate(adminToken);
         String login=mvc.perform(post("/api/v1/auth/wechat-login").contentType(MediaType.APPLICATION_JSON).content("{\"code\":\"reference-task-user\",\"nickname\":\"参考图用户\"}" )).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         String token=json.readTree(login).at("/data/accessToken").asText();
         String upload=mvc.perform(multipart("/api/v1/files/images").file(png()).param("resourceType","content").header("Authorization","Bearer "+token)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
@@ -95,6 +96,16 @@ class BusinessFlowTest {
         String taskId=json.readTree(create).at("/data/id").asText();
         mvc.perform(post("/api/worker/jobs/claim?workerId=reference-worker").header("X-Worker-Token","stylelab-worker-dev"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.id").value(taskId)).andExpect(jsonPath("$.data.paramSnapshot.templateReferenceImageId").value(referenceId));
+    }
+    private String configureOilTemplate(String adminToken) throws Exception {
+        String reference=mvc.perform(multipart("/api/admin/templates/oil/reference-image").file(png()).header("X-Admin-Token",adminToken)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String referenceId=json.readTree(reference).at("/data/referenceImageId").asText();
+        var template=json.createObjectNode().put("id","oil").put("name","经典油画").put("category","经典艺术").put("description","厚重笔触")
+            .put("coverUrl","/assets/oil-cover.png").put("exampleUrl","/assets/oil-example.png").put("referenceImageId",referenceId).put("version","1.0").put("enabled",true)
+            .put("configJson","{\"weak\":{\"queryPreserve\":0.8,\"attentionTemperature\":1.2},\"medium\":{\"queryPreserve\":0.6,\"attentionTemperature\":1.0},\"strong\":{\"queryPreserve\":0.4,\"attentionTemperature\":0.8}}");
+        mvc.perform(put("/api/admin/templates/oil").header("X-Admin-Token",adminToken).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(template)))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.enabled").value(true));
+        return referenceId;
     }
     private MockMultipartFile png() throws Exception {BufferedImage image=new BufferedImage(256,256,BufferedImage.TYPE_INT_RGB);ByteArrayOutputStream output=new ByteArrayOutputStream();ImageIO.write(image,"png",output);return new MockMultipartFile("file","flow.png","image/png",output.toByteArray());}
 }

@@ -15,6 +15,7 @@
       <text>共 {{total}} 件作品</text>
       <view class="sort-row"><text class="{{sort === item.id ? 'active' : ''}}" wx:for="{{sorts}}" wx:key="id" data-id="{{item.id}}" bindtap="chooseSort">{{item.name}}</text></view>
     </view>
+    <view wx:if="{{loadError && works.length}}" class="surface empty-state"><text>{{loadError}}</text><button class="secondary-button" bindtap="loadWorks">重试加载后续内容</button></view>
     <view wx:if="{{works.length}}" class="masonry">
       <view class="work-card" wx:for="{{works}}" wx:key="id">
         <view class="work-cover tone-{{item.tone}}" data-id="{{item.id}}" bindtap="openWork">
@@ -33,6 +34,7 @@
         </view>
       </view>
     </view>
+    <view wx:elif="{{loadError}}" class="surface empty-state"><text>{{loadError}}</text><button class="secondary-button" bindtap="loadWorks">重新加载</button></view>
     <view wx:elif="{{!loading}}" class="surface empty-state"><image class="empty-icon-image" src="/assets/icons/ui-empty.png"></image><text>{{keyword || filter !== 'all' ? '没有找到符合条件的作品' : '社区暂时还没有作品'}}</text></view>
     <view class="load-state" wx:if="{{loading}}">正在加载...</view>
     <view class="load-state" wx:elif="{{works.length && !hasMore}}">已经到底啦</view>
