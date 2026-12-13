@@ -48,6 +48,17 @@ def template_style(template_id):
             return candidate
     raise RuntimeError(f"模板 {template_id} 缺少参考风格图，请放入 {TEMPLATE_STYLE_DIR}")
 
+def template_reference_image(job):
+    snapshot = job.get("paramSnapshot")
+    if isinstance(snapshot, str):
+        try:
+            snapshot = json.loads(snapshot)
+        except json.JSONDecodeError:
+            return None
+    if not isinstance(snapshot, dict):
+        return None
+    return snapshot.get("templateReferenceImageId")
+
 
 def inference_parameters(job):
     snapshot = job.get("paramSnapshot")
@@ -132,7 +143,12 @@ def process(job):
             style = root / "style.png"
             download(job["styleImageId"], style)
         else:
-            style = template_style(job.get("templateId"))
+            reference_id = template_reference_image(job)
+            if reference_id:
+                style = root / "template-reference.png"
+                download(reference_id, style)
+            else:
+                style = template_style(job.get("templateId"))
         api("POST", f"/api/worker/jobs/{job['id']}/heartbeat", json={"workerId": WORKER_ID, "progress": 35})
         stop_event = threading.Event()
         heartbeat = threading.Thread(target=keep_lease, args=(job["id"], stop_event), daemon=True)

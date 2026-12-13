@@ -20,7 +20,7 @@ import java.util.*;
 @Service
 public class LocalImageStorageService {
     private static final long MAX_SIZE = 10L * 1024 * 1024;
-    private static final Set<String> TYPES = Set.of("content", "style", "result", "edited_result", "thumbnail");
+    private static final Set<String> TYPES = Set.of("content", "style", "result", "edited_result", "thumbnail", "template_reference");
     private final Path root;
     private final ImageResourceMapper mapper;
 

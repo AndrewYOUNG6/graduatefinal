@@ -1,6 +1,6 @@
 import unittest
 
-from worker import WorkerTaskError, inference_parameters
+from worker import WorkerTaskError, inference_parameters, template_reference_image
 
 
 class WorkerParameterTest(unittest.TestCase):
@@ -48,6 +48,14 @@ class WorkerParameterTest(unittest.TestCase):
             inference_parameters(job)
 
         self.assertEqual("UNSUPPORTED_PARAM_CONTRACT", raised.exception.code)
+
+    def test_reads_template_reference_from_snapshot(self):
+        job = {
+            "paramSnapshot": {
+                "templateReferenceImageId": "image-template-ref-1",
+            }
+        }
+        self.assertEqual("image-template-ref-1", template_reference_image(job))
 
 
 if __name__ == "__main__":

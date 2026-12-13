@@ -82,5 +82,19 @@ class BusinessFlowTest {
                 .andExpect(jsonPath("$.data.paramSnapshot.parameters.temperature").value(1.5))
                 .andExpect(jsonPath("$.data.paramSnapshot.parameters.ddimInvSteps").value(50));
     }
+    @Test @Timeout(30) void templateTaskCarriesUploadedReferenceImageSnapshot() throws Exception {
+        String adminLogin=mvc.perform(post("/api/admin/auth/login").contentType(MediaType.APPLICATION_JSON).content("{\"username\":\"admin\",\"password\":\"stylelab123\"}" )).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String adminToken=json.readTree(adminLogin).at("/data/token").asText();
+        String reference=mvc.perform(multipart("/api/admin/templates/oil/reference-image").file(png()).header("X-Admin-Token",adminToken)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String referenceId=json.readTree(reference).at("/data/referenceImageId").asText();
+        String login=mvc.perform(post("/api/v1/auth/wechat-login").contentType(MediaType.APPLICATION_JSON).content("{\"code\":\"reference-task-user\",\"nickname\":\"参考图用户\"}" )).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String token=json.readTree(login).at("/data/accessToken").asText();
+        String upload=mvc.perform(multipart("/api/v1/files/images").file(png()).param("resourceType","content").header("Authorization","Bearer "+token)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String contentId=json.readTree(upload).at("/data/id").asText();
+        String create=mvc.perform(post("/api/v1/tasks").header("Authorization","Bearer "+token).contentType(MediaType.APPLICATION_JSON).content("{\"clientRequestId\":\"reference-task-1\",\"mode\":\"template\",\"templateId\":\"oil\",\"strength\":\"medium\",\"contentImageId\":\""+contentId+"\"}" )).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String taskId=json.readTree(create).at("/data/id").asText();
+        mvc.perform(post("/api/worker/jobs/claim?workerId=reference-worker").header("X-Worker-Token","stylelab-worker-dev"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.id").value(taskId)).andExpect(jsonPath("$.data.paramSnapshot.templateReferenceImageId").value(referenceId));
+    }
     private MockMultipartFile png() throws Exception {BufferedImage image=new BufferedImage(256,256,BufferedImage.TYPE_INT_RGB);ByteArrayOutputStream output=new ByteArrayOutputStream();ImageIO.write(image,"png",output);return new MockMultipartFile("file","flow.png","image/png",output.toByteArray());}
 }

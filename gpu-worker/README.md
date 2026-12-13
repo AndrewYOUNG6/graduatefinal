@@ -7,7 +7,7 @@ Worker 只调用 Spring Boot API，不直接连接 TiDB。后端负责持久化�
 - `styleid_infer.py` 已提供稳定的单图输入/单图输出接口，不再依赖字符串拼接的 shell 命令。
 - `worker.py` 已接通现有 `/api/worker` 领取、心跳、文件下载、结果上传、完成和失败接口。
 - 自定义模式直接使用用户上传的风格图。
-- 模板模式暂时从 `STYLELAB_TEMPLATE_STYLE_DIR/<templateId>.(png|jpg|jpeg|webp)` 读取参考风格图；缺失时任务会明确失败，不会生成假结果。
+- 模板模式优先根据任务参数快照中的 `templateReferenceImageId` 从 Spring Boot 受控接口下载参考图；旧任务没有该字段时才回退到 `STYLELAB_TEMPLATE_STYLE_DIR/<templateId>.(png|jpg|jpeg|webp)`。
 - 默认关闭 StyleID 的 `precomputed_feats`，防止每张输入产生数 GB 中间文件。
 
 ## Worker任务参数契约
